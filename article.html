@@ -328,7 +328,7 @@ async function loadArticle() {
       document.getElementById('authorCard').style.display = 'flex';
       document.getElementById('authName').textContent = author.name;
       document.getElementById('authTitle').textContent = author.title;
-      document.getElementById('authLink').href = `therapist.html?id=${author.id}`;
+      document.getElementById('authLink').href = `therapist-${Math.round(author.id)}.html`;
       document.getElementById('artAuthorName').textContent = author.name;
       
       const photo = author.photo_url ? driveImg(author.photo_url, 'w200') : '';

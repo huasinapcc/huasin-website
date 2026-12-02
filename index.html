@@ -1946,7 +1946,7 @@
             : `if(!this._triedPng){this._triedPng=true;this.src='images/therapists/${t.id}.png'}else{${showPlaceholder}}`;
           const photoHtml = `<img src="${photoSrc}" alt="${t.name}" class="tm-photo" onerror="${fallback}">`;
           const placeholder = `<div class="tm-photo-placeholder" style="display:none">${t.name.charAt(0)}</div>`;
-          return `<a href="therapist.html?id=${t.id}" class="tm-card r" style="transition-delay: ${i * 0.1}s">
+          return `<a href="therapist-${Math.round(t.id)}.html" class="tm-card r" style="transition-delay: ${i * 0.1}s">
           <div class="tm-photo-wrap">
             ${photoHtml}${placeholder}
           </div>
