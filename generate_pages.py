@@ -20,8 +20,10 @@ BASE_URL = 'https://www.hua-sin.com'
 OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def fetch_sheet(sheet_name):
+def fetch_sheet(sheet_name, headers=None):
     url = f'https://docs.google.com/spreadsheets/d/{SHEET_ID}/gviz/tq?tqx=out:json&sheet={urllib.parse.quote(sheet_name)}'
+    if headers is not None:
+        url += f'&headers={int(headers)}'  # 明確指定標題列數，避免 Google 自動判斷錯誤
     with urllib.request.urlopen(url) as r:
         text = r.read().decode('utf-8')
     match = re.search(r'\{.*\}', text, re.DOTALL)
@@ -494,7 +496,7 @@ def main():
     therapists = fetch_sheet(THERAPISTS_SHEET)
     articles = fetch_sheet(ARTICLES_SHEET)
     try:
-        lectures = fetch_sheet(LECTURES_SHEET)
+        lectures = fetch_sheet(LECTURES_SHEET, headers=1)
     except Exception as e:
         print(f'（沒有讀到 {LECTURES_SHEET} 分頁，講座區塊先不顯示：{e}）')
         lectures = []

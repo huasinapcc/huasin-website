@@ -172,6 +172,33 @@
     .admin-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: #f9fbfb; }
     .admin-email { overflow: hidden; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
     .admin-badge { margin-left: 8px; padding: 3px 8px; border-radius: 999px; color: var(--blue-deep); background: var(--blue-soft); font-size: 10px; }
+    .lec-person { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lec-person .therapist-name { margin: 0; }
+    .lec-badge { flex: none; min-width: 22px; padding: 2px 8px; border-radius: 999px; color: #fff; background: #c9853f; font-size: 11px; font-weight: 700; text-align: center; }
+    .lec-badge.zero { color: var(--muted); background: #dfe7e8; }
+    .lec-sub { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .lec-card { margin-bottom: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .lec-card.changed { border-color: #e0c08f; background: #fffaf2; }
+    .lec-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
+    .lec-tag { padding: 2px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue-deep); font-weight: 700; }
+    .lec-tag.changed { background: #f6e3c4; color: #8a5a1c; }
+    .lec-source { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #f5f8f8; font-size: 12px; line-height: 1.7; color: #53636b; }
+    .lec-grid { display: grid; grid-template-columns: 150px 1fr 140px; gap: 10px; }
+    .lec-grid .wide { grid-column: 1 / -1; }
+    .lec-grid label { display: block; margin-bottom: 4px; font-size: 11px; color: var(--muted); font-weight: 700; }
+    .lec-grid input, .lec-grid select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 13px; background: #fff; }
+    .lec-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lec-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .lec-actions .spacer { flex: 1; }
+    .lec-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+    .lec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .lec-table td { padding: 8px 6px; border-top: 1px solid var(--line); vertical-align: top; }
+    .lec-table td.date { width: 120px; color: var(--muted); white-space: nowrap; }
+    .lec-table td.act { width: 150px; text-align: right; white-space: nowrap; }
+    .lec-table .btn { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+    .lec-muted { color: var(--muted); font-size: 12px; }
+    .lec-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 11px; background: var(--blue-soft); color: var(--blue-deep); font-size: 13px; line-height: 1.7; }
+    @media (max-width: 760px) { .lec-grid { grid-template-columns: 1fr; } .lec-table td.date { width: auto; } }
     .sidebar-note { color: var(--muted); font-size: 13px; line-height: 1.8; }
     .upload-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 10px 0 12px; }
     .file-input { display: none; }
@@ -279,6 +306,7 @@
       <div class="module-switch" role="group" aria-label="管理項目切換">
         <button class="module-btn active" type="button" data-module="articles">文章管理</button>
         <button class="module-btn" type="button" data-module="therapists">心理師管理</button>
+        <button class="module-btn" type="button" data-module="lectures">講座經歷</button>
         <button class="module-btn" type="button" data-module="admins">帳號管理</button>
       </div>
       <div class="top-actions">
@@ -549,6 +577,23 @@
       </main>
     </div>
 
+    <div id="lectureLayout" class="layout" hidden>
+      <aside class="sidebar">
+        <div class="sidebar-head"><h2>心理師</h2><span id="lectureCount" class="count"></span></div>
+        <button id="lectureRefresh" class="btn btn-light" type="button" style="width:100%;margin-bottom:12px">重新讀取填寫表</button>
+        <div id="lecturePeople" class="therapist-list"><div class="empty-list">切換到這頁時會讀取各心理師的填寫表</div></div>
+      </aside>
+      <main class="main">
+        <div class="editor-shell" id="lecturePanel">
+          <div class="editor-head"><div>
+            <p class="eyebrow">Lectures &amp; workshops</p>
+            <h1>講座經歷審核</h1>
+            <p>心理師在自己的填寫表新增後，會出現在這裡。核准的才會放上官網。</p>
+          </div></div>
+        </div>
+      </main>
+    </div>
+
     <div id="adminLayout" class="layout" hidden>
       <aside class="sidebar">
         <div class="sidebar-head"><h2>管理員帳號</h2></div>
@@ -597,6 +642,7 @@
       articles: [], therapists: [], admins: [], selectedId: null, selectedTherapistId: null,
       filter: 'all', search: '', therapistFilter: 'all', therapistSearch: '',
       dirty: false, therapistDirty: false, activeModule: 'articles',
+      lectures: null, lectureLoading: false, lecturePerson: '',
     };
     const $ = selector => document.querySelector(selector);
     const $$ = selector => [...document.querySelectorAll(selector)];
@@ -664,6 +710,7 @@
         field.addEventListener('change', markTherapistDirty);
       });
       $('#adminForm').addEventListener('submit', addAdminAccount);
+      $('#lectureRefresh').addEventListener('click', () => loadLectures(true));
       window.addEventListener('beforeunload', event => {
         if (!state.dirty && !state.therapistDirty) return;
         event.preventDefault();
@@ -676,11 +723,172 @@
       $('#articleLayout').hidden = module !== 'articles';
       $('#therapistLayout').hidden = module !== 'therapists';
       $('#adminLayout').hidden = module !== 'admins';
+      $('#lectureLayout').hidden = module !== 'lectures';
       $$('.module-btn').forEach(button => button.classList.toggle('active', button.dataset.module === module));
       if (module === 'therapists') renderTherapistList();
       else if (module === 'admins') renderAdminList();
+      else if (module === 'lectures') { if (!state.lectures) loadLectures(); else renderLectures(); }
       else renderList();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ---------- 講座經歷 ---------- */
+    async function loadLectures(force) {
+      if (state.lectureLoading) return;
+      state.lectureLoading = true;
+      const button = $('#lectureRefresh');
+      setBusy(button, true, '讀取中，約 10–20 秒…');
+      if (!state.lectures) $('#lecturePeople').innerHTML = '<div class="empty-list">正在讀取各心理師的填寫表…</div>';
+      try {
+        state.lectures = await callServer('getLectureReview');
+        const people = state.lectures.people;
+        if (!people.some(p => p.name === state.lecturePerson)) {
+          const first = people.find(p => p.pending.length) || people[0];
+          state.lecturePerson = first ? first.name : '';
+        }
+        renderLectures();
+        if (force) showToast('已重新讀取（' + state.lectures.checkedAt + '）');
+      } catch (error) {
+        showToast(error.message || '讀取失敗', true);
+      } finally {
+        state.lectureLoading = false;
+        setBusy(button, false, '重新讀取填寫表');
+      }
+    }
+
+    function renderLectures() {
+      const data = state.lectures;
+      if (!data) return;
+      const total = data.people.reduce((n, p) => n + p.pending.length, 0);
+      $('#lectureCount').textContent = total ? `${total} 筆待審核` : '沒有待審核';
+      $('#lecturePeople').innerHTML = data.people.map(p => `
+        <button class="therapist-item ${p.name === state.lecturePerson ? 'selected' : ''}" type="button" data-lecture-person="${escapeAttr(p.name)}">
+          <div class="lec-person"><div class="therapist-name">${escapeHtml(p.name)}</div><span class="lec-badge ${p.pending.length ? '' : 'zero'}">${p.pending.length}</span></div>
+          <div class="lec-sub">${p.error ? '⚠ 無法讀取' : `已上架 ${p.published.length} 筆`}</div>
+        </button>`).join('') || '<div class="empty-list">資料夾裡沒有填寫表</div>';
+      $$('[data-lecture-person]').forEach(b => b.addEventListener('click', () => { state.lecturePerson = b.dataset.lecturePerson; renderLectures(); }));
+      renderLecturePerson();
+    }
+
+    function renderLecturePerson() {
+      const data = state.lectures;
+      const p = data.people.find(x => x.name === state.lecturePerson);
+      const panel = $('#lecturePanel');
+      if (!p) { panel.innerHTML = '<div class="empty-list">請從左側選擇心理師</div>'; return; }
+      const opt = (list, value, blank) => (blank ? `<option value="">${blank}</option>` : '') + list.map(v => `<option ${v === value ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
+      const sessionsTotal = p.published.reduce((n, r) => n + (Number(r.sessions) || 0), 0);
+      const pendingHtml = p.pending.map((item, i) => {
+        const pub = item.published || {};
+        const unitPublic = item.status === 'changed' ? (item.unit_public && item.unit_public !== '可以公開' && pub.unit ? item.unit_public : pub.unit_public) : item.unit_public;
+        const unit = item.status === 'changed' ? (pub.unit || item.unit) : item.unit;
+        const topic = item.status === 'changed' ? pub.topic : item.topic;
+        return `
+        <div class="lec-card ${item.status}" data-lec-index="${i}">
+          <div class="lec-card-head">
+            <span class="lec-tag ${item.status}">${item.status === 'changed' ? '已上架，填寫表有更新' : '新的'}</span>
+            <span>填寫表第 ${item.sourceRow} 列</span>
+          </div>
+          <div class="lec-source">
+            <b>心理師填的：</b>${escapeHtml(item.date)}｜${escapeHtml(item.unit || '（未填單位）')}｜${escapeHtml(item.topic)}<br>
+            可否公開：${escapeHtml(item.unit_public || '（未填）')}　形式：${escapeHtml(item.format || '—')}　對象：${escapeHtml(item.audience || '—')}
+            ${item.note ? `<br>備註：${escapeHtml(item.note)}` : ''}
+            ${item.changes ? `<br><b style="color:#8a5a1c">變動：${item.changes.map(escapeHtml).join('；')}</b>` : ''}
+          </div>
+          <div class="lec-grid">
+            <div><label>日期</label><input data-f="date" value="${escapeAttr(item.date)}"></div>
+            <div><label>主題（官網顯示）</label><input data-f="topic" value="${escapeAttr(topic)}"></div>
+            <div><label>類別</label><select data-f="category">${opt(data.categories, item.category || pub.category, '請選擇')}</select></div>
+            <div><label>單位公開方式</label><select data-f="unit_public">${opt(data.publicOptions, unitPublic, '請選擇')}</select></div>
+            <div class="lec-unit-field"><label>單位名稱（官網顯示）</label><input data-f="unit" value="${escapeAttr(unit)}"></div>
+            <div class="lec-alt-field"><label>產業別寫法</label><input data-f="unit_alt" value="${escapeAttr(pub.unit_alt || '')}" placeholder="例如：某科技公司"></div>
+            <div class="lec-nums">
+              <div><label>場次</label><input data-f="sessions" inputmode="decimal" value="${escapeAttr(item.sessions)}"></div>
+              <div><label>每場時數</label><input data-f="hours" inputmode="decimal" value="${escapeAttr(item.hours)}"></div>
+            </div>
+          </div>
+          <div class="lec-actions">
+            <label class="lec-check"><input type="checkbox" data-f="featured" ${pub.featured ? 'checked' : ''}> 精選（顯示在最上面）</label>
+            <span class="spacer"></span>
+            ${item.status === 'new' ? '<button class="btn btn-light" type="button" data-lec-skip>不放官網</button>' : ''}
+            <button class="btn btn-primary" type="button" data-lec-approve>${item.status === 'changed' ? '更新官網' : '核准上架'}</button>
+          </div>
+        </div>`;
+      }).join('');
+      const publishedHtml = p.published.length ? `<table class="lec-table">${p.published.map(r => `
+        <tr>
+          <td class="date">${escapeHtml(r.date)}</td>
+          <td>${escapeHtml(r.unit || r.unit_alt || '（不公開單位）')}｜${escapeHtml(r.topic)}<div class="lec-muted">${escapeHtml(r.category)}${r.sessions ? `・${escapeHtml(r.sessions)} 場` : ''}${r.hours ? `・每場 ${escapeHtml(r.hours)} 小時` : ''}</div></td>
+          <td class="act">
+            <label class="lec-check"><input type="checkbox" data-lec-feature="${r.row}" ${r.featured ? 'checked' : ''}> 精選</label>
+            <button class="btn btn-danger" type="button" data-lec-remove="${r.row}">下架</button>
+          </td>
+        </tr>`).join('')}</table>` : '<div class="empty-list">還沒有上架的講座</div>';
+      const skippedHtml = p.skipped.length ? `
+        <section class="card"><h2 class="section-title">不放官網的項目（${p.skipped.length}）</h2>
+          <table class="lec-table">${p.skipped.map(item => `<tr><td class="date">${escapeHtml(item.date)}</td><td>${escapeHtml(item.unit)}｜${escapeHtml(item.topic)}</td><td class="act"><button class="btn btn-light" type="button" data-lec-restore="${escapeAttr(item.key)}">放回待審核</button></td></tr>`).join('')}</table>
+        </section>` : '';
+
+      panel.innerHTML = `
+        <div class="editor-head">
+          <div>
+            <p class="eyebrow">Lectures &amp; workshops</p>
+            <h1>${escapeHtml(p.name)}</h1>
+            <p>已上架 ${p.published.length} 筆・累計 ${sessionsTotal} 場　<a href="${escapeAttr(p.url)}" target="_blank" rel="noopener">打開填寫表 ↗</a></p>
+          </div>
+        </div>
+        ${p.error ? `<p class="lec-note" style="background:#fbeaea;color:#9a3b3b">${escapeHtml(p.error)}</p>` : ''}
+        <p class="lec-note">核准後會寫入官網資料表，官網每天凌晨 3:17 自動更新。<br>「不公開」和「改寫成產業別」的單位，真實名稱不會寫進官網資料表。</p>
+        <section class="card"><h2 class="section-title">待審核（${p.pending.length}）</h2>${pendingHtml || '<div class="empty-list">沒有新的項目</div>'}</section>
+        <section class="card"><h2 class="section-title">已上架（${p.published.length}）</h2>${publishedHtml}</section>
+        ${skippedHtml}`;
+
+      $$('.lec-card').forEach(card => {
+        const sync = () => {
+          const mode = card.querySelector('[data-f="unit_public"]').value;
+          card.querySelector('.lec-unit-field').hidden = mode !== '可以公開';
+          card.querySelector('.lec-alt-field').hidden = mode !== '改寫成產業別';
+        };
+        card.querySelector('[data-f="unit_public"]').addEventListener('change', sync);
+        sync();
+        const item = p.pending[Number(card.dataset.lecIndex)];
+        card.querySelector('[data-lec-approve]').addEventListener('click', e => approveLectureCard(e.currentTarget, card, p, item));
+        const skip = card.querySelector('[data-lec-skip]');
+        if (skip) skip.addEventListener('click', e => lectureAction(e.currentTarget, 'skipLecture', item.key, '處理中…'));
+      });
+      $$('[data-lec-feature]').forEach(box => box.addEventListener('change', () => {
+        const r = p.published.find(x => String(x.row) === box.dataset.lecFeature);
+        lectureAction(box, 'updatePublishedLecture', { row: r.row, name: r.name, topic: r.topic, action: 'featured', value: box.checked });
+      }));
+      $$('[data-lec-remove]').forEach(b => b.addEventListener('click', () => {
+        const r = p.published.find(x => String(x.row) === b.dataset.lecRemove);
+        if (!confirm(`確定要把「${r.topic}」從官網下架嗎？\n（心理師的填寫表不會被刪除，這筆會移到「不放官網」）`)) return;
+        lectureAction(b, 'updatePublishedLecture', { row: r.row, name: r.name, topic: r.topic, action: 'remove' }, '下架中…');
+      }));
+      $$('[data-lec-restore]').forEach(b => b.addEventListener('click', () => lectureAction(b, 'restoreLecture', b.dataset.lecRestore, '處理中…')));
+    }
+
+    function approveLectureCard(button, card, person, item) {
+      const get = f => { const el = card.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
+      const payload = {
+        name: person.name, key: item.key, publishedRow: item.publishedRow || 0,
+        date: get('date'), topic: get('topic'), category: get('category'), unit_public: get('unit_public'),
+        unit: get('unit'), unit_alt: get('unit_alt'), sessions: get('sessions'), hours: get('hours'), featured: get('featured'),
+      };
+      lectureAction(button, 'approveLecture', payload, '寫入中…');
+    }
+
+    async function lectureAction(control, method, payload, busyText) {
+      const isButton = control.tagName === 'BUTTON';
+      const original = isButton ? control.textContent : '';
+      if (isButton) setBusy(control, true, busyText || '處理中…'); else control.disabled = true;
+      try {
+        const result = await callServer(method, payload);
+        showToast(result.message || '完成');
+        await loadLectures();
+      } catch (error) {
+        showToast(error.message || '操作失敗', true);
+        if (isButton) setBusy(control, false, original); else { control.disabled = false; control.checked = !control.checked; }
+      }
     }
 
     function callServer(name, argument) {
