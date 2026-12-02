@@ -10,6 +10,9 @@ const CONFIG = Object.freeze({
   spreadsheetId: '1o0di_U7q_NKiDuwkHEnUqlX2QQNxAeXR1TKpAJl0WAQ',
   articleSheet: 'articles',
   therapistSheet: 'therapists',
+  lectureSheet: 'lectures',
+  lectureSourceFolderId: '1TRTM3HVQE_uLZCi4vPgWyXEBa_I5FoSN',
+  lectureSourcePrefix: '講座經歷填寫表｜',
   websiteUrl: 'https://www.hua-sin.com',
   imageFolderName: '華昕網站文章圖片',
   therapistImageFolderName: '華昕網站心理師照片',
@@ -621,4 +624,306 @@ function getTherapistImageFolder_() {
   const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(CONFIG.therapistImageFolderName);
   properties.setProperty('THERAPIST_IMAGE_FOLDER_ID', folder.getId());
   return folder;
+}
+
+
+/* ================================================================
+ * 講座／工作坊經歷
+ * 心理師各自的填寫表（私人）→ 後台審核 → lectures 分頁（公開）→ 官網
+ * 公開分頁只寫入審核過、可以公開的內容；備註、形式、對象不會寫入。
+ * ================================================================ */
+
+const LECTURE_FIELDS = Object.freeze([
+  'name', 'date', 'unit', 'unit_public', 'unit_alt', 'topic',
+  'category', 'sessions', 'hours', 'featured', 'approved', 'source_key',
+]);
+const LECTURE_CATEGORIES = Object.freeze(['企業內訓', '學校／社福', '醫療／社福', '社區／藝文', '專業培訓']);
+const LECTURE_PUBLIC_OPTIONS = Object.freeze(['可以公開', '改寫成產業別', '不公開']);
+
+/** 讀取所有心理師填寫表，比對已上架資料，回傳待審核清單。 */
+function getLectureReview() {
+  assertAuthorized_();
+  const sheet = getLectureSheet_();
+  const published = readPublishedLectures_(sheet);
+  const skipped = new Set(getSkippedLectureKeys_());
+  const people = [];
+  const backfill = [];
+
+  listLectureSources_().forEach(source => {
+    const person = {
+      name: source.name, url: source.url, error: '',
+      pending: [], skipped: [], publishedCount: 0,
+      published: published.filter(row => row.name === source.name),
+    };
+    let rows = [];
+    try { rows = readLectureSource_(source); } catch (error) { person.error = '無法讀取這份填寫表：' + error.message; }
+    const used = new Set();
+
+    rows.forEach(item => {
+      const key = lectureKey_(source.name, item.date, item.topic);
+      let match = person.published.find(row => row.source_key === key && !used.has(row.row));
+      if (!match) {
+        match = person.published.find(row => !row.source_key && !used.has(row.row)
+          && normalizeLectureDate_(row.date) === normalizeLectureDate_(item.date)
+          && normalizeLectureText_(row.topic) === normalizeLectureText_(item.topic));
+        if (match) { backfill.push({ row: match.row, key }); match.source_key = key; }
+      }
+      if (match) {
+        used.add(match.row);
+        person.publishedCount += 1;
+        const changes = lectureChanges_(item, match);
+        if (changes.length) person.pending.push(Object.assign({}, item, { key, status: 'changed', changes, publishedRow: match.row, published: match }));
+        return;
+      }
+      if (skipped.has(key)) { person.skipped.push(Object.assign({}, item, { key })); return; }
+      person.pending.push(Object.assign({}, item, { key, status: 'new' }));
+    });
+    people.push(person);
+  });
+
+  if (backfill.length) {
+    const col = lectureColumn_(sheet, 'source_key');
+    backfill.forEach(item => sheet.getRange(item.row, col).setValue(item.key));
+  }
+  return {
+    people,
+    categories: LECTURE_CATEGORIES,
+    publicOptions: LECTURE_PUBLIC_OPTIONS,
+    checkedAt: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'),
+  };
+}
+
+/** 核准一筆講座：新增到 lectures 分頁，或更新已上架的那一列。 */
+function approveLecture(input) {
+  assertAuthorized_();
+  const lecture = validateLecture_(input);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getLectureSheet_();
+    const headers = ensureLectureHeaders_(sheet);
+    const index = headerIndex_(headers);
+    const values = headers.map(header => header in lecture ? lecture[header] : '');
+    const rowNumber = Number(input.publishedRow || 0);
+    if (rowNumber >= 2) {
+      const current = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+      if (String(current[index.name]).trim() !== lecture.name) throw new Error('資料列已變動，請重新整理後再試一次。');
+      sheet.getRange(rowNumber, 1, 1, headers.length).setValues([values]);
+    } else {
+      sheet.appendRow(values);
+    }
+    removeSkippedLectureKey_(lecture.source_key);
+    return { ok: true, message: rowNumber >= 2 ? '已更新官網資料' : '已核准上架' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 略過一筆（不放上官網），之後不會再出現在待審核。 */
+function skipLecture(key) {
+  assertAuthorized_();
+  const value = String(key || '').trim();
+  if (!value) throw new Error('缺少資料代碼。');
+  const keys = getSkippedLectureKeys_();
+  if (!keys.includes(value)) keys.push(value);
+  saveSkippedLectureKeys_(keys);
+  return { ok: true, message: '已略過，這筆不會放上官網' };
+}
+
+/** 把略過的項目放回待審核。 */
+function restoreLecture(key) {
+  assertAuthorized_();
+  removeSkippedLectureKey_(String(key || '').trim());
+  return { ok: true, message: '已放回待審核' };
+}
+
+/** 切換精選，或從官網下架（刪除公開分頁中的那一列）。 */
+function updatePublishedLecture(input) {
+  assertAuthorized_();
+  const rowNumber = Number(input && input.row);
+  if (!(rowNumber >= 2)) throw new Error('找不到這一列。');
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getLectureSheet_();
+    const headers = ensureLectureHeaders_(sheet);
+    const index = headerIndex_(headers);
+    const current = sheet.getRange(rowNumber, 1, 1, headers.length).getValues()[0];
+    if (String(current[index.name]).trim() !== String(input.name || '').trim()
+      || normalizeLectureText_(current[index.topic]) !== normalizeLectureText_(input.topic)) {
+      throw new Error('資料列已變動，請重新整理後再試一次。');
+    }
+    if (input.action === 'remove') {
+      sheet.deleteRow(rowNumber);
+      if (current[index.source_key]) {
+        const keys = getSkippedLectureKeys_();
+        if (!keys.includes(current[index.source_key])) keys.push(current[index.source_key]);
+        saveSkippedLectureKeys_(keys);
+      }
+      return { ok: true, message: '已從官網下架' };
+    }
+    if (input.action === 'featured') {
+      sheet.getRange(rowNumber, index.featured + 1).setValue(input.value ? 'TRUE' : 'FALSE');
+      return { ok: true, message: input.value ? '已設為精選' : '已取消精選' };
+    }
+    throw new Error('不支援的動作。');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getLectureSheet_() {
+  const book = SpreadsheetApp.openById(CONFIG.spreadsheetId);
+  const sheet = book.getSheetByName(CONFIG.lectureSheet);
+  if (!sheet) throw new Error(`找不到「${CONFIG.lectureSheet}」工作表。`);
+  return sheet;
+}
+
+function ensureLectureHeaders_(sheet) {
+  const width = Math.max(sheet.getLastColumn(), 1);
+  const headers = sheet.getRange(1, 1, 1, width).getValues()[0].map(normalizeHeader_);
+  const missing = LECTURE_FIELDS.filter(field => !headers.includes(field));
+  if (missing.length) {
+    sheet.getRange(1, headers.filter(Boolean).length + 1, 1, missing.length).setValues([missing]);
+    return ensureLectureHeaders_(sheet);
+  }
+  return headers;
+}
+
+function lectureColumn_(sheet, field) {
+  return ensureLectureHeaders_(sheet).indexOf(field) + 1;
+}
+
+function readPublishedLectures_(sheet) {
+  const headers = ensureLectureHeaders_(sheet);
+  if (sheet.getLastRow() < 2) return [];
+  const values = sheet.getRange(2, 1, sheet.getLastRow() - 1, headers.length).getDisplayValues();
+  return values.map((row, offset) => {
+    const item = { row: offset + 2 };
+    headers.forEach((header, i) => { if (header) item[header] = String(row[i] || '').trim(); });
+    item.featured = item.featured.toUpperCase() === 'TRUE';
+    return item;
+  }).filter(item => item.name);
+}
+
+function listLectureSources_() {
+  const folder = DriveApp.getFolderById(CONFIG.lectureSourceFolderId);
+  const files = folder.getFilesByType(MimeType.GOOGLE_SHEETS);
+  const sources = [];
+  while (files.hasNext()) {
+    const file = files.next();
+    const title = file.getName();
+    if (!title.startsWith(CONFIG.lectureSourcePrefix)) continue;
+    sources.push({ id: file.getId(), name: title.slice(CONFIG.lectureSourcePrefix.length).trim(), url: file.getUrl() });
+  }
+  return sources.sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+}
+
+function readLectureSource_(source) {
+  const book = SpreadsheetApp.openById(source.id);
+  const sheet = book.getSheetByName('講座經歷') || book.getSheets()[0];
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 1) return [];
+  const values = sheet.getRange(1, 1, lastRow, Math.max(sheet.getLastColumn(), 10)).getDisplayValues();
+  const headerAt = values.findIndex(row => String(row[0]).trim() === '日期');
+  if (headerAt < 0) throw new Error('找不到「日期」標題列');
+  const head = values[headerAt].map(value => String(value).trim());
+  const col = name => head.indexOf(name);
+  const pick = (row, name) => col(name) >= 0 ? String(row[col(name)] || '').trim() : '';
+  const result = [];
+  for (let i = headerAt + 1; i < values.length; i += 1) {
+    const row = values[i];
+    const date = pick(row, '日期');
+    const topic = pick(row, '主題');
+    if (!date && !topic) continue;
+    if (/^範例/.test(date) || /這列是範例/.test(pick(row, '備註'))) continue;
+    result.push({
+      sourceRow: i + 1,
+      date: normalizeLectureDate_(date),
+      unit: pick(row, '單位名稱'),
+      unit_public: pick(row, '單位名稱可否公開'),
+      topic,
+      category: pick(row, '類別'),
+      format: pick(row, '形式'),
+      audience: pick(row, '對象'),
+      sessions: pick(row, '場次'),
+      hours: pick(row, '每場時數'),
+      note: pick(row, '備註'),
+    });
+  }
+  return result;
+}
+
+function lectureChanges_(source, published) {
+  const changes = [];
+  const num = value => value === '' || value == null ? '' : Number(value);
+  if (num(source.sessions) !== num(published.sessions)) changes.push(`場次 ${published.sessions || '—'} → ${source.sessions || '—'}`);
+  if (num(source.hours) !== num(published.hours)) changes.push(`時數 ${published.hours || '—'} → ${source.hours || '—'}`);
+  if (source.category && source.category !== published.category) changes.push(`類別 ${published.category || '—'} → ${source.category}`);
+  if (source.unit_public && source.unit_public !== '可以公開' && published.unit) {
+    changes.push(`心理師改成「${source.unit_public}」，官網目前仍顯示單位名稱`);
+  }
+  return changes;
+}
+
+function validateLecture_(input) {
+  const text = value => String(value == null ? '' : value).trim();
+  const name = text(input.name);
+  const topic = text(input.topic);
+  const date = normalizeLectureDate_(input.date);
+  const unitPublic = text(input.unit_public);
+  if (!name) throw new Error('缺少心理師姓名。');
+  if (!date) throw new Error('請填寫日期。');
+  if (!topic) throw new Error('請填寫主題。');
+  if (!LECTURE_PUBLIC_OPTIONS.includes(unitPublic)) throw new Error('請選擇單位名稱的公開方式。');
+  const unit = unitPublic === '可以公開' ? text(input.unit) : '';
+  const unitAlt = unitPublic === '改寫成產業別' ? text(input.unit_alt) : '';
+  if (unitPublic === '可以公開' && !unit) throw new Error('請填寫單位名稱。');
+  if (unitPublic === '改寫成產業別' && !unitAlt) throw new Error('請填寫產業別的寫法，例如「某科技公司」。');
+  const category = text(input.category);
+  if (!LECTURE_CATEGORIES.includes(category)) throw new Error('請選擇類別。');
+  const number = value => {
+    const raw = text(value);
+    if (!raw) return '';
+    const parsed = Number(raw);
+    if (!isFinite(parsed) || parsed < 0) throw new Error('場次與時數請填數字。');
+    return parsed;
+  };
+  return {
+    name, date: "'" + date, unit, unit_public: unitPublic, unit_alt: unitAlt, topic, category,
+    sessions: number(input.sessions), hours: number(input.hours),
+    featured: input.featured ? 'TRUE' : 'FALSE', approved: 'TRUE',
+    source_key: text(input.key),
+  };
+}
+
+function lectureKey_(name, date, topic) {
+  const raw = [name, normalizeLectureDate_(date), normalizeLectureText_(topic)].join('|');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, raw, Utilities.Charset.UTF_8);
+  return Utilities.base64EncodeWebSafe(digest).slice(0, 16);
+}
+
+function normalizeLectureDate_(value) {
+  return String(value == null ? '' : value).trim().replace(/^'/, '')
+    .replace(/[／]/g, '/').replace(/[~～\-－]/g, '–').replace(/\s+/g, '')
+    .replace(/(\/)(\d)(?!\d)/g, '$10$2');
+}
+
+function normalizeLectureText_(value) {
+  return String(value == null ? '' : value).trim().replace(/\s+/g, ' ');
+}
+
+function getSkippedLectureKeys_() {
+  const stored = PropertiesService.getScriptProperties().getProperty('LECTURE_SKIPPED_KEYS');
+  return stored ? stored.split(',').filter(Boolean) : [];
+}
+
+function saveSkippedLectureKeys_(keys) {
+  PropertiesService.getScriptProperties().setProperty('LECTURE_SKIPPED_KEYS', [...new Set(keys)].join(','));
+}
+
+function removeSkippedLectureKey_(key) {
+  if (!key) return;
+  const keys = getSkippedLectureKeys_();
+  if (keys.includes(key)) saveSkippedLectureKeys_(keys.filter(item => item !== key));
 }
