@@ -81,19 +81,19 @@ def render_therapist_page(t, all_therapists, articles):
     certifications = parse_lines(t.get('certifications', ''))
     social_links = t.get('social_links', '')
 
-    # Photo: try local file, then Drive URL
+    # Photo: 和團隊頁一致，先用後台上傳的照片（Sheet 的 photo_url），沒有才用 repo 裡的舊檔
     local_avif = f'images/therapists/{tid}.avif'
     local_png = f'images/therapists/{tid}.png'
     avif_exists = os.path.exists(os.path.join(OUTPUT_DIR, local_avif))
     png_exists = os.path.exists(os.path.join(OUTPUT_DIR, local_png))
     drive_url = drive_img_url(t.get('photo_url', ''))
+    fallback = local_avif if avif_exists else (local_png if png_exists else '')
+    onerror = f' onerror="this.onerror=null;this.src=\'{fallback}\'"' if fallback else ''
 
-    if avif_exists:
-        photo_html = f'<img src="{local_avif}" alt="{h(name)}">'
-    elif png_exists:
-        photo_html = f'<img src="{local_png}" alt="{h(name)}">'
-    elif drive_url:
-        photo_html = f'<img src="{h(drive_url)}" alt="{h(name)}">'
+    if drive_url:
+        photo_html = f'<img src="{h(drive_url)}" alt="{h(name)}"{onerror}>'
+    elif fallback:
+        photo_html = f'<img src="{fallback}" alt="{h(name)}">'
     else:
         photo_html = f'<div class="photo-placeholder">{h(name[0]) if name else ""}</div>'
 
