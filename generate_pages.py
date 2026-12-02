@@ -61,7 +61,94 @@ def render_list_items(lines):
     return ''.join(f'<li class="info-item">{h(line)}</li>' for line in lines)
 
 
-def render_therapist_page(t, all_therapists, articles):
+# ── 講座／工作坊 ─────────────────────────────────────────────
+LECTURES_SHEET = 'lectures'
+LECTURE_CATEGORIES = ['企業內訓', '學校／社福', '醫療／社福', '專業培訓', '社區／藝文', '其他']
+LECTURE_FEATURED_MAX = 5
+LECTURE_STATS_MIN_SESSIONS = 10
+
+
+def _truthy(v):
+    return str(v).strip().upper() in ('TRUE', '1', 'Y', 'YES', '是', 'V')
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def lectures_for(name, lectures):
+    """審核通過、屬於這位心理師的講座，日期新到舊。"""
+    rows = [r for r in (lectures or [])
+            if str(r.get('name', '')).strip() == name and _truthy(r.get('approved', ''))
+            and str(r.get('topic', '')).strip()]
+    return sorted(rows, key=lambda r: str(r.get('date', '')), reverse=True)
+
+
+def _lecture_unit(r):
+    mode = str(r.get('unit_public', '')).strip()
+    if mode == '可以公開':
+        return str(r.get('unit', '')).strip()
+    if mode == '改寫成產業別':
+        return str(r.get('unit_alt', '')).strip()
+    return ''
+
+
+def _lecture_item(r):
+    year = str(r.get('date', '')).strip()[:4]
+    unit = _lecture_unit(r)
+    topic = str(r.get('topic', '')).strip()
+    text = f'{h(unit)}｜{h(topic)}' if unit else h(topic)
+    year_html = f'<span class="lec-year">{h(year)}</span>' if year else '<span class="lec-year"></span>'
+    return f'<li class="lec-item">{year_html}<span class="lec-text">{text}</span></li>'
+
+
+def render_lectures_block(rows):
+    if not rows:
+        return ''
+    sessions = sum(int(_num(r.get('sessions'))) or 1 for r in rows)
+    hours = sum((int(_num(r.get('sessions'))) or 1) * _num(r.get('hours')) for r in rows)
+    stats = ''
+    if sessions >= LECTURE_STATS_MIN_SESSIONS:
+        parts = [f'累計 {sessions}+ 場']
+        with_hours = sum(1 for r in rows if _num(r.get('hours')) > 0)
+        if hours >= 20 and with_hours >= 0.8 * len(rows):  # 時數填得夠齊才顯示，避免低估
+            parts.append(f'{int(hours)}+ 小時')
+        stats = f'<span class="lec-stats">{"・".join(parts)}</span>'
+
+    counts = {}
+    for r in rows:
+        c = str(r.get('category', '')).strip() or '其他'
+        counts[c] = counts.get(c, 0) + 1
+    order = [c for c in LECTURE_CATEGORIES if c in counts] + [c for c in counts if c not in LECTURE_CATEGORIES]
+    chips = ''.join(f'<span class="lec-chip">{h(c)} {counts[c]}</span>' for c in order)
+
+    featured = [r for r in rows if _truthy(r.get('featured', ''))][:LECTURE_FEATURED_MAX]
+    if not featured:
+        featured = rows[:LECTURE_FEATURED_MAX]
+    top = ''.join(_lecture_item(r) for r in featured)
+
+    more = ''
+    if len(rows) > len(featured):
+        groups = ''
+        for c in order:
+            items = ''.join(_lecture_item(r) for r in rows if (str(r.get('category', '')).strip() or '其他') == c)
+            groups += f'<h4 class="lec-group">{h(c)}</h4><ul class="lec-list">{items}</ul>'
+        more = (f'<details class="lec-more"><summary>展開全部（共 {len(rows)} 筆）</summary>'
+                f'{groups}</details>')
+
+    return f'''
+        <div id="lecturesBlock">
+          <div class="lec-head"><span class="section-title">講座／工作坊</span>{stats}</div>
+          <div class="lec-chips">{chips}</div>
+          <ul class="lec-list">{top}</ul>
+          {more}
+        </div>'''
+
+
+def render_therapist_page(t, all_therapists, articles, lectures=None):
     tid = str(t.get('id', '')).rstrip('.0') if str(t.get('id', '')).endswith('.0') else str(t.get('id', ''))
     # normalize id to integer string
     try:
@@ -152,6 +239,7 @@ def render_therapist_page(t, all_therapists, articles):
     education_block = block('educationBlock', '學歷', f'<ul class="info-list">{render_list_items(education)}</ul>')
     experience_block = block('experienceBlock', '經歷', f'<ul class="info-list">{render_list_items(experience)}</ul>')
     certs_block = block('certsBlock', '專業證照', f'<ul class="info-list">{render_list_items(certifications)}</ul>')
+    lectures_block = render_lectures_block(lectures_for(name, lectures))
     articles_block = block('articlesBlock', '發表文章', articles_html)
     links_block = block('linksBlock', '個人專頁連結', links_html)
 
@@ -221,6 +309,20 @@ def render_therapist_page(t, all_therapists, articles):
     .info-list {{ list-style: none }}
     .info-item {{ font-size: 15px; color: var(--dark); margin-bottom: 10px; line-height: 1.8 }}
     .info-item strong {{ font-weight: 500; margin-right: 8px }}
+    .lec-head {{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 20px }}
+    .lec-head .section-title {{ margin-bottom: 0 }}
+    .lec-stats {{ font-size: 14px; color: var(--muted); letter-spacing: 1px }}
+    .lec-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px }}
+    .lec-chip {{ font-size: 12px; background: var(--lm); color: var(--dark); padding: 3px 10px; border-radius: 999px }}
+    .lec-list {{ list-style: none }}
+    .lec-item {{ display: flex; gap: 12px; font-size: 15px; line-height: 1.8; margin-bottom: 8px }}
+    .lec-year {{ flex: none; width: 40px; font-size: 13px; color: var(--muted); padding-top: 2px }}
+    .lec-more {{ margin-top: 6px }}
+    .lec-more summary {{ cursor: pointer; font-size: 14px; color: #4E95A8; letter-spacing: 1px; padding: 10px 0; list-style: none }}
+    .lec-more summary::-webkit-details-marker {{ display: none }}
+    .lec-more summary::after {{ content: ' ▾' }}
+    .lec-more[open] summary::after {{ content: ' ▴' }}
+    .lec-group {{ font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--dark); margin: 14px 0 6px }}
     .article-link {{ display: block; font-size: 15px; color: var(--dark); text-decoration: none; margin-bottom: 12px; transition: color .2s }}
     .article-link:hover {{ color: var(--blue) }}
     .side-box {{ padding: 40px; border-radius: 12px }}
@@ -297,6 +399,7 @@ def render_therapist_page(t, all_therapists, articles):
       {education_block}
       {experience_block}
       {certs_block}
+      {lectures_block}
       {articles_block}
       {links_block}
     </div>
@@ -390,6 +493,11 @@ def main():
     print('正在從 Google Sheets 拉取資料...')
     therapists = fetch_sheet(THERAPISTS_SHEET)
     articles = fetch_sheet(ARTICLES_SHEET)
+    try:
+        lectures = fetch_sheet(LECTURES_SHEET)
+    except Exception as e:
+        print(f'（沒有讀到 {LECTURES_SHEET} 分頁，講座區塊先不顯示：{e}）')
+        lectures = []
 
     active = [t for t in therapists if str(t.get('active', '')).upper() == 'TRUE' and t.get('name')]
     active.sort(key=lambda t: float(t.get('sort_order') or t.get('id') or 9999))
@@ -402,7 +510,7 @@ def main():
         except Exception:
             tid = str(t.get('id', ''))
 
-        html = render_therapist_page(t, active, articles)
+        html = render_therapist_page(t, active, articles, lectures)
         filename = f'therapist-{tid}.html'
         filepath = os.path.join(OUTPUT_DIR, filename)
         with open(filepath, 'w', encoding='utf-8') as f:
