@@ -51,6 +51,20 @@
     .info-list { list-style: none }
     .info-item { font-size: 15px; color: var(--dark); margin-bottom: 10px; line-height: 1.8 }
     .info-item strong { font-weight: 500; margin-right: 8px }
+    .lec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; margin-bottom: 20px }
+    .lec-head .section-title { margin-bottom: 0 }
+    .lec-stats { font-size: 14px; color: var(--muted); letter-spacing: 1px }
+    .lec-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px }
+    .lec-chip { font-size: 12px; background: var(--lm); color: var(--dark); padding: 3px 10px; border-radius: 999px }
+    .lec-list { list-style: none }
+    .lec-item { display: flex; gap: 12px; font-size: 15px; line-height: 1.8; margin-bottom: 8px }
+    .lec-year { flex: none; width: 40px; font-size: 13px; color: var(--muted); padding-top: 2px }
+    .lec-more { margin-top: 6px }
+    .lec-more summary { cursor: pointer; font-size: 14px; color: #4E95A8; letter-spacing: 1px; padding: 10px 0; list-style: none }
+    .lec-more summary::-webkit-details-marker { display: none }
+    .lec-more summary::after { content: ' ▾' }
+    .lec-more[open] summary::after { content: ' ▴' }
+    .lec-group { font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--dark); margin: 14px 0 6px }
     .article-link { display: block; font-size: 15px; color: var(--dark); text-decoration: none; margin-bottom: 12px; transition: color .2s }
     .article-link:hover { color: var(--blue) }
     .side-box { padding: 40px; border-radius: 12px }
@@ -143,6 +157,7 @@
           <span class="section-title">專業證照</span>
           <ul class="info-list"><li class="info-item">諮商心理師證照 諮心字第006690號</li><li class="info-item">教育部助理教授證書</li><li class="info-item">教育部講師證書</li></ul>
         </div>
+      
       
       
     </div>
