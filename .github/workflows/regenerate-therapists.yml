@@ -1,0 +1,38 @@
+name: 更新心理師靜態頁
+
+on:
+  schedule:
+    - cron: '17 19 * * *'   # 每天台灣時間 03:17
+  workflow_dispatch:        # 可在 GitHub「Actions」頁手動執行
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regenerate-therapists
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 從 Google Sheet 產生心理師頁面與 sitemap
+        run: python3 generate_pages.py
+
+      - name: 有變動才提交
+        run: |
+          git add therapist-*.html sitemap.xml
+          if git diff --cached --quiet; then
+            echo "資料沒有變動"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "自動更新心理師靜態頁面"
+          git push
