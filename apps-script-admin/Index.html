@@ -1049,7 +1049,7 @@
       $('#therapistEditorSubtitle').textContent = `心理師編號 ${person.id}｜${person.name}`;
       $('#archiveTherapistButton').hidden = !person.active;
       $('#therapistPreviewLink').hidden = !person.active;
-      $('#therapistPreviewLink').href = 'https://www.hua-sin.com/therapist.html?preview=1&id=' + encodeURIComponent(person.id);
+      $('#therapistPreviewLink').href = $('#siteLink').href.replace(/\/$/, '') + '/therapist.html?preview=1&id=' + encodeURIComponent(person.id);
       $('#therapistSaveStatus').textContent = '已載入心理師資料';
       state.therapistDirty = false;
       renderTherapistPhotoPreview();
@@ -1180,7 +1180,7 @@
         $('#therapistEditorSubtitle').textContent = `心理師編號 ${response.therapist.id}｜${response.message}`;
         $('#archiveTherapistButton').hidden = !response.therapist.active;
         $('#therapistPreviewLink').hidden = !response.therapist.active;
-        $('#therapistPreviewLink').href = 'https://www.hua-sin.com/therapist.html?preview=1&id=' + encodeURIComponent(response.therapist.id);
+        $('#therapistPreviewLink').href = $('#siteLink').href.replace(/\/$/, '') + '/therapist.html?preview=1&id=' + encodeURIComponent(response.therapist.id);
         $('#therapistSaveStatus').textContent = response.message;
         state.therapistDirty = false;
         renderAuthors();
