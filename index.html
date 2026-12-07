@@ -1467,6 +1467,25 @@
     }
     .line-float:hover { transform: translateY(-5px) }
     @media(max-width:768px) { .line-float span { display: none } }
+    /* 首頁首屏精簡與最新消息 */
+    .hero { min-height: auto; padding: 128px 56px 72px; align-items: start }
+    .h1 { font-size: clamp(40px, 4.6vw, 60px); letter-spacing: 8px }
+    .hfacts { list-style: none; display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 30px; padding: 0; font-size: 13px; color: var(--muted) }
+    .hfacts li { display: flex; align-items: baseline; gap: 6px }
+    .hfacts b { color: var(--dark); font-weight: 500 }
+    .hn { background: #fff; border-radius: 16px; padding: 22px 24px 10px; box-shadow: 0 4px 18px rgba(44, 74, 90, .07) }
+    .hn-hd { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px }
+    .hn-hd span { font-family: 'Noto Serif TC', serif; font-size: 18px; letter-spacing: 3px; color: var(--dark) }
+    .hn-hd a { font-size: 13px; color: var(--blue); text-decoration: none }
+    .hn-item { display: grid; grid-template-columns: 66px 1fr; gap: 4px 12px; padding: 14px 0; border-top: 1px solid #EEF3F5; text-decoration: none; color: var(--dark) }
+    .hn-item:first-child { border-top: 0 }
+    .hn-item:hover .hn-title { color: var(--blue) }
+    .hn-tag { grid-row: span 2; align-self: start; justify-self: start; font-size: 11px; padding: 3px 9px; border-radius: 999px; background: var(--lm); color: #2f6b57; white-space: nowrap }
+    .hn-tag.event { background: #F1E9F6; color: #6d4f86 }
+    .hn-title { font-size: 15px; line-height: 1.5; transition: color .2s; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+    .hn-date { font-size: 12px; color: var(--muted) }
+    .hn-empty { padding: 16px 0; font-size: 13px; color: var(--muted) }
+    @media(max-width:900px) { .hero { padding: 104px 24px 48px } .hfacts { margin-top: 22px } }
   </style>
 
   <style>
@@ -1549,64 +1568,22 @@
         <a href="https://forms.gle/ZJu7T7U1CWNZDshq8" class="btn-d">預約諮商</a>
         <a href="#svc" class="btn-o">了解服務</a>
       </div>
+      <ul class="hfacts">
+        <li><b>13 位</b>專業心理師</li>
+        <li><b>南港展覽館</b>5 號出口步行 5 分鐘</li>
+        <li><b>預約制</b>平日 13–21・假日 9–17</li>
+      </ul>
     </div>
     <div class="hero-r">
       <div class="hero-cards">
-        <div class="ic">
-          <div class="ic-icon"><svg viewBox="0 0 24 24">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="9" cy="7" r="4" />
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-            </svg></div>
-          <div class="ic-text"><strong>13 位專業心理師</strong><span>諮商心理師、臨床心理師、藝術治療師<br>各領域資深專家</span></div>
-        </div>
-        <div class="ic">
-          <div class="ic-icon"><svg viewBox="0 0 24 24">
-              <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-              <circle cx="12" cy="10" r="3" />
-            </svg></div>
-          <div class="ic-text"><strong>南港展覽館 5 號出口</strong><span>研究院路一段 99 號，步行 5 分鐘<br>太陽大帝大樓 A 棟 2 樓</span></div>
-        </div>
-        <div class="ic">
-          <div class="ic-icon"><svg viewBox="0 0 24 24">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg></div>
-          <div class="ic-text"><strong>全時段預約制</strong><span>週一至五 13:00–21:00<br>週六至日 09:00–17:00</span></div>
+        <div class="hn">
+          <div class="hn-hd"><span>最新消息</span><a href="news.html">看全部 →</a></div>
+          <div class="hn-list" id="heroNews"><div class="hn-empty">載入中…</div></div>
         </div>
         <a href="https://docs.google.com/forms/d/e/1FAIpQLSd4p6Z-Jabapa1vSg0zb54u0E60v0p4l_j0zs0Sx2UQxjA-tw/viewform" class="hl-strip" target="_blank" style="text-decoration:none;cursor:pointer;">
           <strong>補助方案｜政府補助方案，讓諮商不受費用限制</strong>
           <span>115青壯方案、勞工方案、國軍方案、原住民方案</span>
         </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- BRAND -->
-  <section class="brand">
-    <div class="brand-wm">華昕藝心</div>
-    <div class="brand-hd r"><span class="sec-label">OUR NAME · 所名由來</span>
-      <h2>每個字，都是一份承諾</h2>
-    </div>
-    <div class="brand-grid">
-      <div class="bc r"><span class="bchar">華</span>
-        <h3>繁盛綻放</h3>
-        <p>象徵心理健康的蓬勃與綻放，如花繁盛的生命力</p>
-      </div>
-      <div class="bc r d1"><span class="bchar">昕</span>
-        <h3>希望曙光</h3>
-        <p>代表每一天的希望與新開始，迎向清晨的第一道光</p>
-      </div>
-      <div class="bc r d2"><span class="bchar">藝</span>
-        <h3>創造療癒</h3>
-        <p>體現創造力與藝術治療的力量，以藝術為橋梁</p>
-      </div>
-      <div class="bc r d3"><span class="bchar">心</span>
-        <h3>深刻關懷</h3>
-        <p>對每位來訪者心靈的深刻陪伴，你的心是我們的核心</p>
       </div>
     </div>
   </section>
@@ -1676,6 +1653,18 @@
     </div>
   </section>
 
+  <!-- TEAM -->
+  <section class="team">
+    <div class="team-hd r">
+      <div><span class="sec-label">TEAM · 專業團隊</span>
+        <h2 class="sec-title" style="font-size:26px">與你同行的心理師們</h2>
+      </div>
+      <a href="team.html">認識完整團隊 →</a>
+    </div>
+    <div id="homeTeamLoading" class="team-loading">載入中…</div>
+    <div class="team-grid-home" id="homeTeamGrid" style="display:none"></div>
+  </section>
+
   <!-- ABOUT -->
   <section class="about">
     <div class="av r">
@@ -1707,22 +1696,36 @@
     </div>
   </section>
 
-  <!-- TEAM -->
-  <section class="team">
-    <div class="team-hd r">
-      <div><span class="sec-label">TEAM · 專業團隊</span>
-        <h2 class="sec-title" style="font-size:26px">與你同行的心理師們</h2>
-      </div>
-      <a href="team.html">認識完整團隊 →</a>
+  <!-- BRAND -->
+  <section class="brand">
+    <div class="brand-wm">華昕藝心</div>
+    <div class="brand-hd r"><span class="sec-label">OUR NAME · 所名由來</span>
+      <h2>每個字，都是一份承諾</h2>
     </div>
-    <div id="homeTeamLoading" class="team-loading">載入中…</div>
-    <div class="team-grid-home" id="homeTeamGrid" style="display:none"></div>
+    <div class="brand-grid">
+      <div class="bc r"><span class="bchar">華</span>
+        <h3>繁盛綻放</h3>
+        <p>象徵心理健康的蓬勃與綻放，如花繁盛的生命力</p>
+      </div>
+      <div class="bc r d1"><span class="bchar">昕</span>
+        <h3>希望曙光</h3>
+        <p>代表每一天的希望與新開始，迎向清晨的第一道光</p>
+      </div>
+      <div class="bc r d2"><span class="bchar">藝</span>
+        <h3>創造療癒</h3>
+        <p>體現創造力與藝術治療的力量，以藝術為橋梁</p>
+      </div>
+      <div class="bc r d3"><span class="bchar">心</span>
+        <h3>深刻關懷</h3>
+        <p>對每位來訪者心靈的深刻陪伴，你的心是我們的核心</p>
+      </div>
+    </div>
   </section>
 
   <!-- NEWS -->
   <section class="news">
-    <div class="sec-hd r"><span class="sec-label">NEWS · 最新消息</span>
-      <h2 class="sec-title">好文與最新動態</h2>
+    <div class="sec-hd r"><span class="sec-label">ARTICLES · 好文推薦</span>
+      <h2 class="sec-title">心理師寫給你的文章</h2>
     </div>
     <div class="news-carousel-wrap">
       <button class="carousel-btn prev" id="newsPrev">&#8592;</button>
@@ -1880,7 +1883,19 @@
             cols.forEach((col, i) => { obj[col] = row.c[i]?.v ?? ''; });
             return obj;
           })
-          .filter(a => String(a.active).toUpperCase() === 'TRUE' && String(a.is_featured).toUpperCase() === 'TRUE');
+          .filter(a => String(a.active).toUpperCase() === 'TRUE');
+        const dateKey = a => String(a.date || '').split('/').map((n, i) => i ? n.padStart(2, '0') : n).join('/');
+        articles.sort((x, y) => dateKey(y).localeCompare(dateKey(x)));
+        const isNews = a => a.category === '最新消息' || a.category === '活動';
+        const heroNews = articles.filter(a => isNews(a) && String(a.event_ended).toUpperCase() !== 'TRUE').slice(0, 4);
+        const heroBox = document.getElementById('heroNews');
+        if (heroBox) heroBox.innerHTML = heroNews.length ? heroNews.map(a => `<a class="hn-item" href="article.html?id=${a.id}">
+            <span class="hn-tag${a.category === '活動' ? ' event' : ''}">${a.category}</span>
+            <span class="hn-title">${a.title}</span>
+            <span class="hn-date">${dateKey(a)}</span></a>`).join('') : '<div class="hn-empty">目前沒有新的消息</div>';
+        const featured = articles.filter(a => String(a.is_featured).toUpperCase() === 'TRUE' && !isNews(a));
+        const rest = articles.filter(a => !isNews(a) && !featured.includes(a));
+        articles.splice(0, articles.length, ...featured.concat(rest).slice(0, 9));
 
         const grid = document.getElementById('homeNewsGrid');
         const newsPrev = document.getElementById('newsPrev');
