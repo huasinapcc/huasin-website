@@ -199,6 +199,18 @@
     .lec-muted { color: var(--muted); font-size: 12px; }
     .lec-note { margin: 0 0 16px; padding: 12px 14px; border-radius: 11px; background: var(--blue-soft); color: var(--blue-deep); font-size: 13px; line-height: 1.7; }
     @media (max-width: 760px) { .lec-grid { grid-template-columns: 1fr; } .lec-table td.date { width: auto; } }
+    .lec-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .lec-bulk .spacer { flex: 1; }
+    .lec-scroll { overflow-x: auto; }
+    .lec-pending th { padding: 6px; font-size: 11px; color: var(--muted); text-align: left; white-space: nowrap; }
+    .lec-pending td { font-size: 13px; }
+    .lec-pending td.chk { width: 28px; }
+    .lec-pending td.nowrap { white-space: nowrap; color: var(--muted); }
+    .lec-pending td.act { width: 70px; }
+    .lec-row-changed td { background: #fffaf2; }
+    .lec-row-warn td { background: #fff4f4; }
+    .lec-warn { margin-top: 3px; color: #b54848; font-size: 11px; }
+    .lec-edit-row td { background: #f7fafb; }
     .sidebar-note { color: var(--muted); font-size: 13px; line-height: 1.8; }
     .upload-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 10px 0 12px; }
     .file-input { display: none; }
@@ -659,7 +671,7 @@
         state.therapists = data.therapists || [];
         state.admins = data.admins || [];
         $('#userEmail').textContent = data.userEmail || 'Google 帳號已驗證';
-        $('#siteLink').href = data.websiteUrl || 'https://www.hua-sin.com';
+        $('#siteLink').href = data.websiteUrl || 'https:\/\/www.hua-sin.com';
         renderAuthors();
         renderList();
         resetTherapistForm();
@@ -776,43 +788,47 @@
       if (!p) { panel.innerHTML = '<div class="empty-list">請從左側選擇心理師</div>'; return; }
       const opt = (list, value, blank) => (blank ? `<option value="">${blank}</option>` : '') + list.map(v => `<option ${v === value ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('');
       const sessionsTotal = p.published.reduce((n, r) => n + (Number(r.sessions) || 0), 0);
-      const pendingHtml = p.pending.map((item, i) => {
-        const pub = item.published || {};
-        const unitPublic = item.status === 'changed' ? (item.unit_public && item.unit_public !== '可以公開' && pub.unit ? item.unit_public : pub.unit_public) : item.unit_public;
-        const unit = item.status === 'changed' ? (pub.unit || item.unit) : item.unit;
-        const topic = item.status === 'changed' ? pub.topic : item.topic;
+      p.pending.forEach(item => { if (!item.draft) item.draft = lectureDraft(item, data); });
+      const pendingRows = p.pending.map((item, i) => {
+        const d = item.draft;
+        const unitShow = d.unit_public === '可以公開' ? d.unit : d.unit_public === '改寫成產業別' ? (d.unit_alt ? d.unit_alt : '（待填產業別）') : '（不公開單位）';
+        const warn = lectureDraftProblem(d, data);
+        const edit = item.editing ? `
+          <tr class="lec-edit-row"><td></td><td colspan="7"><div class="lec-grid" data-edit="${i}">
+            <div><label>日期</label><input data-f="date" value="${escapeAttr(d.date)}"></div>
+            <div><label>主題（官網顯示）</label><input data-f="topic" value="${escapeAttr(d.topic)}"></div>
+            <div><label>類別</label><select data-f="category">${opt(data.categories, d.category, '請選擇')}</select></div>
+            <div><label>單位公開方式</label><select data-f="unit_public">${opt(data.publicOptions, d.unit_public, '請選擇')}</select></div>
+            <div><label>單位名稱（官網顯示）</label><input data-f="unit" value="${escapeAttr(d.unit)}"></div>
+            <div><label>產業別寫法</label><input data-f="unit_alt" value="${escapeAttr(d.unit_alt)}" placeholder="例如：某科技公司"></div>
+            <div class="lec-nums"><div><label>場次</label><input data-f="sessions" value="${escapeAttr(d.sessions)}"></div><div><label>每場時數</label><input data-f="hours" value="${escapeAttr(d.hours)}"></div></div>
+            <div class="wide lec-muted">心理師填的：${escapeHtml(item.unit || '（未填單位）')}｜可否公開：${escapeHtml(item.unit_public || '（未填）')}｜${escapeHtml(item.format || '')} ${escapeHtml(item.audience || '')}${item.note ? '｜備註：' + escapeHtml(item.note) : ''}${item.changes ? '<br><b style="color:#8a5a1c">變動：' + item.changes.map(escapeHtml).join('；') + '</b>' : ''}</div>
+            <div class="wide"><label class="lec-check"><input type="checkbox" data-f="featured" ${d.featured ? 'checked' : ''}> 精選（顯示在最上面）</label> <button class="btn btn-light" type="button" data-edit-done="${i}">完成</button></div>
+          </div></td></tr>` : '';
         return `
-        <div class="lec-card ${item.status}" data-lec-index="${i}">
-          <div class="lec-card-head">
-            <span class="lec-tag ${item.status}">${item.status === 'changed' ? '已上架，填寫表有更新' : '新的'}</span>
-            <span>填寫表第 ${item.sourceRow} 列</span>
-          </div>
-          <div class="lec-source">
-            <b>心理師填的：</b>${escapeHtml(item.date)}｜${escapeHtml(item.unit || '（未填單位）')}｜${escapeHtml(item.topic)}<br>
-            可否公開：${escapeHtml(item.unit_public || '（未填）')}　形式：${escapeHtml(item.format || '—')}　對象：${escapeHtml(item.audience || '—')}
-            ${item.note ? `<br>備註：${escapeHtml(item.note)}` : ''}
-            ${item.changes ? `<br><b style="color:#8a5a1c">變動：${item.changes.map(escapeHtml).join('；')}</b>` : ''}
-          </div>
-          <div class="lec-grid">
-            <div><label>日期</label><input data-f="date" value="${escapeAttr(item.date)}"></div>
-            <div><label>主題（官網顯示）</label><input data-f="topic" value="${escapeAttr(topic)}"></div>
-            <div><label>類別</label><select data-f="category">${opt(data.categories, item.category || pub.category, '請選擇')}</select></div>
-            <div><label>單位公開方式</label><select data-f="unit_public">${opt(data.publicOptions, unitPublic, '請選擇')}</select></div>
-            <div class="lec-unit-field"><label>單位名稱（官網顯示）</label><input data-f="unit" value="${escapeAttr(unit)}"></div>
-            <div class="lec-alt-field"><label>產業別寫法</label><input data-f="unit_alt" value="${escapeAttr(pub.unit_alt || '')}" placeholder="例如：某科技公司"></div>
-            <div class="lec-nums">
-              <div><label>場次</label><input data-f="sessions" inputmode="decimal" value="${escapeAttr(item.sessions)}"></div>
-              <div><label>每場時數</label><input data-f="hours" inputmode="decimal" value="${escapeAttr(item.hours)}"></div>
-            </div>
-          </div>
-          <div class="lec-actions">
-            <label class="lec-check"><input type="checkbox" data-f="featured" ${pub.featured ? 'checked' : ''}> 精選（顯示在最上面）</label>
-            <span class="spacer"></span>
-            ${item.status === 'new' ? '<button class="btn btn-light" type="button" data-lec-skip>不放官網</button>' : ''}
-            <button class="btn btn-primary" type="button" data-lec-approve>${item.status === 'changed' ? '更新官網' : '核准上架'}</button>
-          </div>
-        </div>`;
+          <tr class="${item.status === 'changed' ? 'lec-row-changed' : ''}${warn ? ' lec-row-warn' : ''}">
+            <td class="chk"><input type="checkbox" data-pick="${i}" ${item.picked ? 'checked' : ''}></td>
+            <td class="date">${escapeHtml(d.date || '（無日期）')}</td>
+            <td>${escapeHtml(unitShow)}</td>
+            <td>${escapeHtml(d.topic)}${item.status === 'changed' ? ' <span class="lec-tag changed">有更新</span>' : ''}${warn ? `<div class="lec-warn">${escapeHtml(warn)}</div>` : ''}</td>
+            <td class="nowrap">${escapeHtml(d.category || '—')}</td>
+            <td class="nowrap">${escapeHtml(d.sessions || '—')}×${escapeHtml(d.hours || '—')}</td>
+            <td class="nowrap">${escapeHtml(d.unit_public || '未選')}</td>
+            <td class="act"><button class="btn btn-light" type="button" data-edit-open="${i}">${item.editing ? '收起' : '編輯'}</button></td>
+          </tr>${edit}`;
       }).join('');
+      const pickedCount = p.pending.filter(x => x.picked).length;
+      const pendingHtml = p.pending.length ? `
+        <div class="lec-bulk">
+          <label class="lec-check"><input type="checkbox" id="lecPickAll" ${pickedCount === p.pending.length ? 'checked' : ''}> 全選</label>
+          <button class="btn btn-light" type="button" id="lecPickPublic">只勾「可以公開」</button>
+          <span class="spacer"></span>
+          <button class="btn btn-light" type="button" id="lecSkipPicked" ${pickedCount ? '' : 'disabled'}>勾選的不放官網</button>
+          <button class="btn btn-primary" type="button" id="lecApprovePicked" ${pickedCount ? '' : 'disabled'}>核准勾選的 ${pickedCount} 筆</button>
+        </div>
+        <div class="lec-scroll"><table class="lec-table lec-pending">
+          <thead><tr><th></th><th>日期</th><th>單位（官網顯示）</th><th>主題</th><th>類別</th><th>場次×時數</th><th>公開方式</th><th></th></tr></thead>
+          <tbody>${pendingRows}</tbody></table></div>` : '';
       const publishedHtml = p.published.length ? `<table class="lec-table">${p.published.map(r => `
         <tr>
           <td class="date">${escapeHtml(r.date)}</td>
@@ -841,18 +857,34 @@
         <section class="card"><h2 class="section-title">已上架（${p.published.length}）</h2>${publishedHtml}</section>
         ${skippedHtml}`;
 
-      $$('.lec-card').forEach(card => {
-        const sync = () => {
-          const mode = card.querySelector('[data-f="unit_public"]').value;
-          card.querySelector('.lec-unit-field').hidden = mode !== '可以公開';
-          card.querySelector('.lec-alt-field').hidden = mode !== '改寫成產業別';
-        };
-        card.querySelector('[data-f="unit_public"]').addEventListener('change', sync);
-        sync();
-        const item = p.pending[Number(card.dataset.lecIndex)];
-        card.querySelector('[data-lec-approve]').addEventListener('click', e => approveLectureCard(e.currentTarget, card, p, item));
-        const skip = card.querySelector('[data-lec-skip]');
-        if (skip) skip.addEventListener('click', e => lectureAction(e.currentTarget, 'skipLecture', item.key, '處理中…'));
+      const rerender = () => renderLecturePerson();
+      $$('[data-pick]').forEach(box => box.addEventListener('change', () => { p.pending[Number(box.dataset.pick)].picked = box.checked; rerender(); }));
+      $$('[data-edit-open]').forEach(btn => btn.addEventListener('click', () => { const it = p.pending[Number(btn.dataset.editOpen)]; it.editing = !it.editing; rerender(); }));
+      $$('[data-edit-done]').forEach(btn => btn.addEventListener('click', () => { const it = p.pending[Number(btn.dataset.editDone)]; it.editing = false; it.picked = !lectureDraftProblem(it.draft, data); rerender(); }));
+      $$('[data-edit]').forEach(box => {
+        const it = p.pending[Number(box.dataset.edit)];
+        box.querySelectorAll('[data-f]').forEach(el => el.addEventListener(el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input', () => {
+          it.draft[el.dataset.f] = el.type === 'checkbox' ? el.checked : el.value.trim();
+        }));
+      });
+      const all = $('#lecPickAll');
+      if (all) all.addEventListener('change', () => { p.pending.forEach(x => { x.picked = all.checked; }); rerender(); });
+      const pub = $('#lecPickPublic');
+      if (pub) pub.addEventListener('click', () => { p.pending.forEach(x => { x.picked = x.draft.unit_public === '可以公開' && !lectureDraftProblem(x.draft, data); }); rerender(); });
+      const approve = $('#lecApprovePicked');
+      if (approve) approve.addEventListener('click', () => {
+        const picked = p.pending.filter(x => x.picked);
+        const bad = picked.filter(x => lectureDraftProblem(x.draft, data));
+        if (bad.length) { showToast(`有 ${bad.length} 筆資料還沒補齊（紅字標示），請先編輯或取消勾選`, true); return; }
+        const items = picked.map(x => Object.assign({}, x.draft, { name: p.name, key: x.key, publishedRow: x.publishedRow || 0 }));
+        lectureAction(approve, 'approveLectureBatch', items, `寫入 ${items.length} 筆中…`);
+      });
+      const skipAll = $('#lecSkipPicked');
+      if (skipAll) skipAll.addEventListener('click', () => {
+        const keys = p.pending.filter(x => x.picked && x.status === 'new').map(x => x.key);
+        if (!keys.length) { showToast('勾選的項目中沒有新的資料可以略過', true); return; }
+        if (!confirm(`確定這 ${keys.length} 筆不放官網嗎？之後可以在下方「不放官網的項目」放回來。`)) return;
+        lectureAction(skipAll, 'skipLectureBatch', keys, '處理中…');
       });
       $$('[data-lec-feature]').forEach(box => box.addEventListener('change', () => {
         const r = p.published.find(x => String(x.row) === box.dataset.lecFeature);
@@ -866,14 +898,29 @@
       $$('[data-lec-restore]').forEach(b => b.addEventListener('click', () => lectureAction(b, 'restoreLecture', b.dataset.lecRestore, '處理中…')));
     }
 
-    function approveLectureCard(button, card, person, item) {
-      const get = f => { const el = card.querySelector(`[data-f="${f}"]`); return el.type === 'checkbox' ? el.checked : el.value.trim(); };
-      const payload = {
-        name: person.name, key: item.key, publishedRow: item.publishedRow || 0,
-        date: get('date'), topic: get('topic'), category: get('category'), unit_public: get('unit_public'),
-        unit: get('unit'), unit_alt: get('unit_alt'), sessions: get('sessions'), hours: get('hours'), featured: get('featured'),
+    function lectureDraft(item, data) {
+      const pub = item.published || {};
+      const changed = item.status === 'changed';
+      const unitPublic = changed ? (item.unit_public && item.unit_public !== '可以公開' && pub.unit ? item.unit_public : pub.unit_public) : item.unit_public;
+      const draft = {
+        date: item.date || '', topic: changed ? pub.topic : item.topic,
+        category: data.categories.includes(item.category) ? item.category : (pub.category || ''),
+        unit_public: data.publicOptions.includes(unitPublic) ? unitPublic : '',
+        unit: changed ? (pub.unit || item.unit) : item.unit, unit_alt: pub.unit_alt || '',
+        sessions: item.sessions || '', hours: item.hours || '', featured: Boolean(pub.featured),
       };
-      lectureAction(button, 'approveLecture', payload, '寫入中…');
+      item.picked = draft.unit_public === '可以公開' && !lectureDraftProblem(draft, data);
+      return draft;
+    }
+
+    function lectureDraftProblem(d, data) {
+      if (!d.topic) return '缺少主題';
+      if (!data.categories.includes(d.category)) return '請選擇類別';
+      if (!data.publicOptions.includes(d.unit_public)) return '請選擇單位公開方式';
+      if (d.unit_public === '可以公開' && !d.unit) return '缺少單位名稱';
+      if (d.unit_public === '改寫成產業別' && !d.unit_alt) return '請填產業別寫法（按編輯）';
+      if ((d.sessions && isNaN(Number(d.sessions))) || (d.hours && isNaN(Number(d.hours)))) return '場次、時數要填數字';
+      return '';
     }
 
     async function lectureAction(control, method, payload, busyText) {
@@ -1318,7 +1365,7 @@
       const formats = {
         bold: ['**', '**', '粗體文字'],
         blue: ['!!', '!!', '藍色重點'], highlight: ['==', '==', '螢光重點'], bullet: ['- ', '', '清單項目'],
-        link: ['[', '](https://)', '連結文字'],
+        link: ['[', '](https:\/\/)', '連結文字'],
       };
       const [prefix, suffix, placeholder] = formats[type];
       const text = selected || placeholder;
@@ -1390,7 +1437,7 @@
     function readFileAsDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('無法讀取圖片。')); reader.readAsDataURL(file); }); }
     function todayString() { const now = new Date(); const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); }
     function normalizeDate(value) { if (!value) return todayString(); const match = String(value).match(/^Date\((\d+),(\d+),(\d+)\)$/); return match ? `${match[1]}-${String(Number(match[2]) + 1).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}` : String(value).slice(0, 10); }
-    function driveImage(url, size) { const match = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/); return match ? 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=' + size : String(url || ''); }
+    function driveImage(url, size) { const match = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/); return match ? 'https:\/\/drive.google.com/thumbnail?id=' + match[1] + '&sz=' + size : String(url || ''); }
     function authorLabel(id) { const person = state.therapists.find(item => String(item.id) === String(id)); return person ? person.name : id; }
     function escapeHtml(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]); }
     function escapeAttr(value) { return escapeHtml(value); }

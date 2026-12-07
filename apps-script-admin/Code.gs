@@ -719,6 +719,47 @@ function approveLecture(input) {
   }
 }
 
+/** 一次核准多筆：已上架的更新原列，新的一起加在最後。 */
+function approveLectureBatch(items) {
+  assertAuthorized_();
+  if (!Array.isArray(items) || !items.length) throw new Error('沒有勾選任何項目。');
+  const lectures = items.map(item => Object.assign(validateLecture_(item), { _row: Number(item.publishedRow || 0) }));
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const sheet = getLectureSheet_();
+    const headers = ensureLectureHeaders_(sheet);
+    const index = headerIndex_(headers);
+    const toRow = lecture => headers.map(header => header in lecture ? lecture[header] : '');
+    const appends = [];
+    lectures.forEach(lecture => {
+      if (lecture._row >= 2) {
+        const current = sheet.getRange(lecture._row, 1, 1, headers.length).getValues()[0];
+        if (String(current[index.name]).trim() !== lecture.name) throw new Error('資料列已變動，請重新讀取後再試一次。');
+        sheet.getRange(lecture._row, 1, 1, headers.length).setValues([toRow(lecture)]);
+      } else {
+        appends.push(toRow(lecture));
+      }
+    });
+    if (appends.length) sheet.getRange(sheet.getLastRow() + 1, 1, appends.length, headers.length).setValues(appends);
+    const keys = new Set(lectures.map(l => l.source_key));
+    const skipped = getSkippedLectureKeys_();
+    if (skipped.some(k => keys.has(k))) saveSkippedLectureKeys_(skipped.filter(k => !keys.has(k)));
+    return { ok: true, message: `已核准 ${lectures.length} 筆，官網凌晨會自動更新` };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** 一次略過多筆。 */
+function skipLectureBatch(keys) {
+  assertAuthorized_();
+  const values = (keys || []).map(k => String(k || '').trim()).filter(Boolean);
+  if (!values.length) throw new Error('沒有勾選任何項目。');
+  saveSkippedLectureKeys_(getSkippedLectureKeys_().concat(values));
+  return { ok: true, message: `已略過 ${values.length} 筆` };
+}
+
 /** 略過一筆（不放上官網），之後不會再出現在待審核。 */
 function skipLecture(key) {
   assertAuthorized_();
@@ -873,7 +914,6 @@ function validateLecture_(input) {
   const date = normalizeLectureDate_(input.date);
   const unitPublic = text(input.unit_public);
   if (!name) throw new Error('缺少心理師姓名。');
-  if (!date) throw new Error('請填寫日期。');
   if (!topic) throw new Error('請填寫主題。');
   if (!LECTURE_PUBLIC_OPTIONS.includes(unitPublic)) throw new Error('請選擇單位名稱的公開方式。');
   const unit = unitPublic === '可以公開' ? text(input.unit) : '';
@@ -890,7 +930,7 @@ function validateLecture_(input) {
     return parsed;
   };
   return {
-    name, date: "'" + date, unit, unit_public: unitPublic, unit_alt: unitAlt, topic, category,
+    name, date: date ? "'" + date : '', unit, unit_public: unitPublic, unit_alt: unitAlt, topic, category,
     sessions: number(input.sessions), hours: number(input.hours),
     featured: input.featured ? 'TRUE' : 'FALSE', approved: 'TRUE',
     source_key: text(input.key),
