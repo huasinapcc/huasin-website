@@ -1884,7 +1884,7 @@
             return obj;
           })
           .filter(a => String(a.active).toUpperCase() === 'TRUE');
-        const dateKey = a => String(a.date || '').split('/').map((n, i) => i ? n.padStart(2, '0') : n).join('/');
+        const dateKey = a => { const raw = String(a.date || ''); const m = raw.match(/^Date\((\d+),(\d+),(\d+)/); const parts = m ? [m[1], String(Number(m[2]) + 1), m[3]] : raw.split('/'); return parts.map((n, i) => i ? String(n).padStart(2, '0') : n).join('/'); };
         articles.sort((x, y) => dateKey(y).localeCompare(dateKey(x)));
         const isNews = a => a.category === '最新消息' || a.category === '活動';
         const heroNews = articles.filter(a => isNews(a) && String(a.event_ended).toUpperCase() !== 'TRUE').slice(0, 4);
