@@ -637,7 +637,7 @@ const LECTURE_FIELDS = Object.freeze([
   'name', 'date', 'unit', 'unit_public', 'unit_alt', 'topic',
   'category', 'sessions', 'hours', 'featured', 'approved', 'source_key',
 ]);
-const LECTURE_CATEGORIES = Object.freeze(['企業內訓', '學校／社福', '醫療／社福', '社區／藝文', '專業培訓']);
+const LECTURE_CATEGORIES = Object.freeze(['學校', '社福', '醫療', '社區', '藝文', '專業培訓', '企業內訓', '其他']);
 const LECTURE_PUBLIC_OPTIONS = Object.freeze(['可以公開', '改寫成產業別', '不公開']);
 
 /** 讀取所有心理師填寫表，比對已上架資料，回傳待審核清單。 */
@@ -900,7 +900,7 @@ function lectureChanges_(source, published) {
   const num = value => value === '' || value == null ? '' : Number(value);
   if (num(source.sessions) !== num(published.sessions)) changes.push(`場次 ${published.sessions || '—'} → ${source.sessions || '—'}`);
   if (num(source.hours) !== num(published.hours)) changes.push(`時數 ${published.hours || '—'} → ${source.hours || '—'}`);
-  if (source.category && source.category !== published.category) changes.push(`類別 ${published.category || '—'} → ${source.category}`);
+  if (source.category && LECTURE_CATEGORIES.includes(source.category) && source.category !== published.category) changes.push(`類別 ${published.category || '—'} → ${source.category}`);
   if (source.unit_public && source.unit_public !== '可以公開' && published.unit) {
     changes.push(`心理師改成「${source.unit_public}」，官網目前仍顯示單位名稱`);
   }
