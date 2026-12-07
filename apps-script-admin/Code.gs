@@ -873,7 +873,6 @@ function validateLecture_(input) {
   const date = normalizeLectureDate_(input.date);
   const unitPublic = text(input.unit_public);
   if (!name) throw new Error('缺少心理師姓名。');
-  if (!date) throw new Error('請填寫日期。');
   if (!topic) throw new Error('請填寫主題。');
   if (!LECTURE_PUBLIC_OPTIONS.includes(unitPublic)) throw new Error('請選擇單位名稱的公開方式。');
   const unit = unitPublic === '可以公開' ? text(input.unit) : '';
@@ -890,7 +889,7 @@ function validateLecture_(input) {
     return parsed;
   };
   return {
-    name, date: "'" + date, unit, unit_public: unitPublic, unit_alt: unitAlt, topic, category,
+    name, date: date ? "'" + date : '', unit, unit_public: unitPublic, unit_alt: unitAlt, topic, category,
     sessions: number(input.sessions), hours: number(input.hours),
     featured: input.featured ? 'TRUE' : 'FALSE', approved: 'TRUE',
     source_key: text(input.key),
