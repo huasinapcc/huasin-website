@@ -671,7 +671,7 @@
         state.therapists = data.therapists || [];
         state.admins = data.admins || [];
         $('#userEmail').textContent = data.userEmail || 'Google 帳號已驗證';
-        $('#siteLink').href = data.websiteUrl || 'https://www.hua-sin.com';
+        $('#siteLink').href = data.websiteUrl || 'https:\/\/www.hua-sin.com';
         renderAuthors();
         renderList();
         resetTherapistForm();
@@ -1365,7 +1365,7 @@
       const formats = {
         bold: ['**', '**', '粗體文字'],
         blue: ['!!', '!!', '藍色重點'], highlight: ['==', '==', '螢光重點'], bullet: ['- ', '', '清單項目'],
-        link: ['[', '](https://)', '連結文字'],
+        link: ['[', '](https:\/\/)', '連結文字'],
       };
       const [prefix, suffix, placeholder] = formats[type];
       const text = selected || placeholder;
@@ -1437,7 +1437,7 @@
     function readFileAsDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('無法讀取圖片。')); reader.readAsDataURL(file); }); }
     function todayString() { const now = new Date(); const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000); return local.toISOString().slice(0, 10); }
     function normalizeDate(value) { if (!value) return todayString(); const match = String(value).match(/^Date\((\d+),(\d+),(\d+)\)$/); return match ? `${match[1]}-${String(Number(match[2]) + 1).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}` : String(value).slice(0, 10); }
-    function driveImage(url, size) { const match = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/); return match ? 'https://drive.google.com/thumbnail?id=' + match[1] + '&sz=' + size : String(url || ''); }
+    function driveImage(url, size) { const match = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/); return match ? 'https:\/\/drive.google.com/thumbnail?id=' + match[1] + '&sz=' + size : String(url || ''); }
     function authorLabel(id) { const person = state.therapists.find(item => String(item.id) === String(id)); return person ? person.name : id; }
     function escapeHtml(value) { return String(value == null ? '' : value).replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]); }
     function escapeAttr(value) { return escapeHtml(value); }
