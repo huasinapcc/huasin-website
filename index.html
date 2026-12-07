@@ -1858,6 +1858,8 @@
   </footer>
 
   <script>
+    function titleParts(s){return String(s||'').split(/(?<=[・\/])/).map(p=>'<span style="display:inline-block;white-space:nowrap">'+p.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');}
+
     const obs = new IntersectionObserver(e => e.forEach(x => { if (x.isIntersecting) x.target.classList.add('on'); }), { threshold: 0.01 });
     document.querySelectorAll('.r').forEach(el => obs.observe(el));
 
@@ -1952,7 +1954,7 @@
           </div>
           <div class="tm-info">
             <strong>${t.name}</strong>
-            <span>${t.title}</span>
+            <span>${titleParts(t.title)}</span>
           </div>
         </a>`;
         }).join('');

@@ -1098,6 +1098,8 @@
   </footer>
 
   <script>
+    function titleParts(s){return String(s||'').split(/(?<=[・\/])/).map(p=>'<span style="display:inline-block;white-space:nowrap">'+p.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span>').join('');}
+
     const SHEET_ID = '1o0di_U7q_NKiDuwkHEnUqlX2QQNxAeXR1TKpAJl0WAQ';
     const SHEET_NAME = 'therapists';
     const URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(SHEET_NAME)}`;
@@ -1146,7 +1148,7 @@
         ${photoHtml}${placeholderHtml}
       </div>
       <div class="member-name">${t.name || ''}</div>
-      <div class="member-title">${t.title || ''}</div>
+      <div class="member-title">${titleParts(t.title)}</div>
     </div>
     <div class="card-foot">
       <span>閱讀完整介紹</span>
