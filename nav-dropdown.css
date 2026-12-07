@@ -254,3 +254,7 @@
   /* Hide CTA in desktop nav on mobile (it's usually inside nav) */
   nav .nav-cta { display: none !important; }
 }
+
+/* 讓有下拉選單的項目與其他項目文字對齊同一水平 */
+.nav-links { align-items: center; }
+.nav-links > li { display: flex; align-items: center; }
