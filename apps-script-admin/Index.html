@@ -904,13 +904,30 @@
       const unitPublic = changed ? (item.unit_public && item.unit_public !== '可以公開' && pub.unit ? item.unit_public : pub.unit_public) : item.unit_public;
       const draft = {
         date: item.date || '', topic: changed ? pub.topic : item.topic,
-        category: data.categories.includes(item.category) ? item.category : (pub.category || ''),
+        category: data.categories.includes(item.category) ? item.category : (data.categories.includes(pub.category) ? pub.category : guessLectureCategory(item)),
         unit_public: data.publicOptions.includes(unitPublic) ? unitPublic : '',
         unit: changed ? (pub.unit || item.unit) : item.unit, unit_alt: pub.unit_alt || '',
         sessions: item.sessions || '', hours: item.hours || '', featured: Boolean(pub.featured),
       };
       item.picked = draft.unit_public === '可以公開' && !lectureDraftProblem(draft, data);
       return draft;
+    }
+
+    function guessLectureCategory(item) {
+      const text = [item.unit, item.unit_alt, item.topic, item.audience].join(' ');
+      const old = String(item.category || '');
+      if (/企業/.test(old)) return '企業內訓';
+      if (/專業培訓/.test(old)) return '專業培訓';
+      if (/圖書館|親子館|社區|好好玩/.test(text)) return '社區';
+      if (/醫院|病友|癌|會所|精神|失智|安寧/.test(text)) return '醫療';
+      if (/大學|學校|國小|國中|高中|小學|中學|特教|學院/.test(text)) return '學校';
+      if (/展覽|策展|藝文|藝術空間|畫室|美術館|讀書會/.test(text)) return '藝文';
+      if (/基金會|協會|社福|家扶|伊甸|家庭支持|安心|中心/.test(text)) return '社福';
+      if (/親子/.test(text)) return '社區';
+      if (/學校/.test(old)) return '學校';
+      if (/醫療/.test(old)) return '醫療';
+      if (/社區/.test(old)) return '社區';
+      return '';
     }
 
     function lectureDraftProblem(d, data) {

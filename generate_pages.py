@@ -70,7 +70,7 @@ def render_list_items(lines):
 
 # ── 講座／工作坊 ─────────────────────────────────────────────
 LECTURES_SHEET = 'lectures'
-LECTURE_CATEGORIES = ['企業內訓', '學校／社福', '醫療／社福', '專業培訓', '社區／藝文', '其他']
+LECTURE_CATEGORIES = ['學校', '社福', '醫療', '社區', '藝文', '專業培訓', '企業內訓', '其他']
 LECTURE_FEATURED_MAX = 5
 LECTURE_STATS_MIN_SESSIONS = 10
 
