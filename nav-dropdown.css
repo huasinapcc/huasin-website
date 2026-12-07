@@ -5,8 +5,8 @@
 .nav-links li { position: relative; }
 
 .has-dropdown > a {
-  display: flex !important;
-  align-items: center;
+  display: block !important;
+  white-space: nowrap;
 }
 
 .has-dropdown > a::after {
@@ -17,14 +17,15 @@
   border-bottom: 1.5px solid currentColor;
   transform: rotate(45deg);
   margin-left: 8px;
-  margin-top: -3px;
+  display: inline-block;
+  vertical-align: 0.2em;
   opacity: 0.4;
   transition: transform 0.3s ease;
 }
 
 .has-dropdown:hover > a::after {
   transform: rotate(-135deg);
-  margin-top: 3px;
+  vertical-align: -0.1em;
   opacity: 0.8;
 }
 
