@@ -55,6 +55,11 @@ def drive_img_url(url):
     return str(url)
 
 
+def title_parts(s):
+    parts = re.split(r'(?<=[・/])', str(s or ''))
+    return ''.join(f'<span style="display:inline-block;white-space:nowrap">{h(p)}</span>' for p in parts if p)
+
+
 def h(s):
     return html_module.escape(str(s)) if s else ''
 
@@ -390,7 +395,7 @@ def render_therapist_page(t, all_therapists, articles, lectures=None):
   <div class="header-section">
     <div class="photo-circle">{photo_html}</div>
     <div class="name-info">
-      <h1>{h(name)} <em>{h(title)}</em></h1>
+      <h1>{h(name)} <em>{title_parts(title)}</em></h1>
       <div class="license-no">{h(license_no)}</div>
     </div>
   </div>
